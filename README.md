@@ -12,7 +12,7 @@
 <details open>
 <summary><b>Đọc bằng ngôn ngữ khác</b></summary>
 <p align="center">
-  <b>Tiếng Việt</b> | <a href="README.md">English</a> | <a href="docs/readme/README.zh-CN.md">简体中文</a> | <a href="docs/readme/README.ja.md">日本語</a> | <a href="docs/readme/README.ko.md">한국어</a> | <a href="docs/readme/README.tr.md">Türkçe</a> | <a href="docs/readme/README.es.md">Español</a> | <a href="docs/readme/README.pt-BR.md">Português</a>
+  <b>Tiếng Việt</b> | <a href="docs/readme/README.en.md">English</a> | <a href="docs/readme/README.zh-CN.md">简体中文</a> | <a href="docs/readme/README.ja.md">日本語</a> | <a href="docs/readme/README.ko.md">한국어</a> | <a href="docs/readme/README.tr.md">Türkçe</a> | <a href="docs/readme/README.es.md">Español</a> | <a href="docs/readme/README.pt-BR.md">Português</a>
 </p>
 </details>
 
