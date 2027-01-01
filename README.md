@@ -189,3 +189,36 @@ git clone [https://github.com/unkwsr/open-aim.git](https://github.com/unkwsr/ope
 cd open-aim/app
 npm install
 npm start
+`npm run build` makes the installer. On a Mac, `OPENVAIM_MANIFEST=<the release's openVaim-manifest.json> npm run build:mac` makes the app. More in [docs/architecture.md](docs/architecture.md)
+and [docs/scenario-format.md](docs/scenario-format.md).
+
+Port 8000 taken? Start it with `--port=8001`.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+Signed releases are built by [GitHub Actions](.github/workflows/windows-installer.yml) from this repository.
+
+- Author, reviewer and approver: [unkwsr](https://github.com/unkwsr)
+
+**Privacy:** openVaim connects to GitHub for game files, skins and updates, and to the openVaim Workshop server
+for shared drills, playlists, leaderboards and replays. The AIMVAL card loads its clips from bambooz.dev, and
+"Install AIMVAL" downloads AIMVAL's setup from GitHub. Your settings and training history are kept on your PC.
+
+## About
+
+openVaim is a free, non-profit project made for the VALORANT community. Its only goal is to make
+VALORANT more fun for players who struggle with their aim, so they can get better at their own pace.
+
+If you want to help, you can support openVaim on <a href="https://ko-fi.com/openvaim">Ko-fi</a>. Donations go to the Workshop server and development.
+
+openVaim is not affiliated with, endorsed or sponsored by Riot Games. VALORANT and all related names,
+maps and art belong to Riot Games.
+
+---
+
+<sub>
+MIT licensed. Built with <a href="https://www.electronjs.org">Electron</a> and <a href="https://threejs.org">three.js</a>.
+Fan project, not affiliated with or endorsed by Riot Games. VALORANT and its maps belong to Riot Games.
+</sub>
