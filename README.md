@@ -105,7 +105,7 @@ Pearl, Split, Summit, Sunset.
 Tùy chỉnh trình độ bot từ **Iron đến Radiant**. Ở bậc rank cao, bot sẽ bắn hạ bạn và kết thúc round đấu.
 
 <p align="center">
-  <img src="docs/images/v1.5/lobby-icebox.png" width="100%">
+  <img src="docs/images/vi/v1.5/lobby-icebox.webp" width="100%">
 </p>
 
 ## Lobby and playlists
@@ -116,7 +116,7 @@ Xếp các bài tập vào **danh sách phát (playlist)** để chạy liền m
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/v1.5/map-picker.webp"></td>
+    <td width="50%"><img src="docs/images/vi/v1.5/map-picker.webp"></td>
     <td width="50%"><img src="docs/images/v1.5/playlists.png"></td>
   </tr>
 </table>
@@ -133,11 +133,11 @@ Tự tạo bài tập riêng trên bản đồ thật hoặc trong đấu trư�
 - Tự dựng chướng ngại vật, đường dốc và thùng hộp
 
 <p align="center">
-  <img src="docs/images/v1.5/creator-fracture.webp" width="100%">
+  <img src="docs/images/vi/v1.5/creator-fracture.webp" width="100%">
 </p>
 
 <p align="center">
-  <img src="docs/images/v1.5/creator-new.webp" width="100%">
+  <img src="docs/images/vi/v1.5/creator-new.webp" width="100%">
 </p>
 
 ## Community workshop
@@ -150,7 +150,7 @@ Chơi bài tập do người khác tạo và đăng bài tập của riêng bạ
 - Tải bài tập về máy để chơi offline
 
 <p align="center">
-  <img src="docs/images/v1.5/workshop.webp" width="100%">
+  <img src="docs/images/vi/v1.5/workshop.webp" width="100%">
 </p>
 
 ## Agents and skins
@@ -160,13 +160,13 @@ Nhấn **N** giữa round để đổi sang Jett, Neon hoặc Chamber. Dash, upd
 Các skin trong **Collection**: Champions, Kuronami, Primordium, RGX, Oni, Mystbloom cùng nhiều bộ khác, kèm âm thanh riêng, hiệu ứng kết liễu (finishers) và kiểm tra dao (knife inspects).
 
 <p align="center">
-  <img src="docs/images/v1.5/agents_vi.webp" width="100%">
+  <img src="docs/images/vi/v1.5/agents.webp" width="100%">
 </p>
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/v1.5/skin-vandal.webp"></td>
-    <td width="50%"><img src="docs/images/v1.5/skin-melee.webp"></td>
+    <td width="50%"><img src="docs/images/vi/v1.5/skin-vandal.webp"></td>
+    <td width="50%"><img src="docs/images/vi/v1.5/skin-melee.webp"></td>
   </tr>
 </table>
 
