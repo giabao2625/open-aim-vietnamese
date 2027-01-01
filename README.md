@@ -185,10 +185,12 @@ Cần [Node.js](https://nodejs.org) 20+ cùng file game trong `base/` và `app/s
 (xem thêm tại [docs/game-files.md](docs/game-files.md)).
 
 ```bash
-git clone [https://github.com/unkwsr/open-aim.git](https://github.com/unkwsr/open-aim.git)
+git clone https://github.com/unkwsr/open-aim.git
 cd open-aim/app
 npm install
 npm start
+```
+
 `npm run build` makes the installer. On a Mac, `OPENVAIM_MANIFEST=<the release's openVaim-manifest.json> npm run build:mac` makes the app. More in [docs/architecture.md](docs/architecture.md)
 and [docs/scenario-format.md](docs/scenario-format.md).
 
