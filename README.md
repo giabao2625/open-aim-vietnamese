@@ -160,7 +160,7 @@ Nhấn **N** giữa round để đổi sang Jett, Neon hoặc Chamber. Dash, upd
 Các skin trong **Collection**: Champions, Kuronami, Primordium, RGX, Oni, Mystbloom cùng nhiều bộ khác, kèm âm thanh riêng, hiệu ứng kết liễu (finishers) và kiểm tra dao (knife inspects).
 
 <p align="center">
-  <img src="docs/images/v1.5/agents.webp" width="100%">
+  <img src="docs/images/v1.5/agents_vi.webp" width="100%">
 </p>
 
 <table>
