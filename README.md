@@ -175,7 +175,7 @@ Các skin trong **Collection**: Champions, Kuronami, Primordium, RGX, Oni, Mystb
 - **Nhập từ VALORANT:** độ nhạy, hệ số nhân ADS/scope, tâm ngắm, phím bấm
 - **Chuyển từ game khác sang?** Bộ quy đổi độ nhạy cho CS2, Apex, OW2, CoD, Destiny 2
 - **FPS:** khớp màn hình, mở khóa (uncapped) hoặc tự đặt mức giới hạn
-- **Ngôn ngữ:** English, 한국어, 日本語, 中文
+- **Ngôn ngữ:** Tiếng Anh, Tiếng Hàn, Tiếng Nhật, Tiếng Trung, Tiếng Nga, Tiếng Bồ Đào Nha, Tiếng Việt
 - **Sau mỗi round:** tỷ lệ trúng đạn, biểu đồ sai số từng viên đạn và bản phát lại (replay) toàn bộ round
 - Mọi thứ đều lưu trên PC của bạn. Chỉ cần internet khi dùng Workshop.
 
