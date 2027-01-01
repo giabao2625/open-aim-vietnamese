@@ -2,7 +2,8 @@
 // Desktop wrapper for the offline open-aim game.
 // Serves the site folder on 127.0.0.1:8000 exactly like aim_offline.py and
 // opens http://localhost:8000/aim in a window.
-const { app, BrowserWindow, Menu, dialog, ipcMain, screen, session, shell } = require("electron");
+// coreLink: only there without Electron (aim-core-v1, electron-host.js).
+const { app, BrowserWindow, Menu, dialog, ipcMain, screen, session, shell, coreLink } = require("electron");
 const fs = require("fs");
 const http = require("http");
 const path = require("path");
@@ -18,7 +19,7 @@ const communityFeed = require("./community-feed");
 // game with no settings, drills or history (their data would still be there, but unread).
 const TEST_ROOT = path.join(__dirname, "..");
 if (!app.isPackaged) {
-  process.env.AIM_PROFILE = path.join(TEST_ROOT, "test-data");
+  process.env.AIM_PROFILE = process.env.AIM_TEST_PROFILE || path.join(TEST_ROOT, "test-data"); // AIM_TEST_PROFILE: throwaway test runs
   process.env.AIM_PORT = "8137";
 }
 
@@ -89,7 +90,7 @@ const HIDE_CSS = `
 const UI_CSS = fs.readFileSync(path.join(__dirname, "ui.css"), "utf-8");
 // Esports broadcast look for the whole app (lobby, results, HUD, menus, studio).
 // match-lobby-v1: VALORANT Training as one screen (match-lobby.js / match-lobby.css).
-const THEME_CSS = ["theme-esports.css", "match-lobby.css", "playlist.css", "workshop-layout.css", "movement-hud.css"].map((f) => fs.readFileSync(path.join(__dirname, f), "utf-8")).join("\n");
+const THEME_CSS = ["theme-esports.css", "match-lobby.css", "bot-options.css", "playlist.css", "workshop-layout.css", "movement-hud.css"].map((f) => fs.readFileSync(path.join(__dirname, f), "utf-8")).join("\n");
 const drillPlan = require("./drill-plan"); // drill-plan-v1: bot spots for the lobby's drill map
 const drill3d = require("./drill-3d"); // workshop-3d-v1: 3D card pictures in the Community Workshop
 const DRILL_3D_DIR = () => path.join(app.getPath("userData"), "drill-3d");
@@ -126,6 +127,9 @@ const LOBBY_BAR_JS = fs.readFileSync(path.join(__dirname, "lobby-bar.js"), "utf-
 const FRAME_METER_JS = fs.readFileSync(path.join(__dirname, "frame-meter.js"), "utf-8");
 // In-game agent picker (N): Jett or Neon, restarts the round with the pick.
 const AGENT_PICKER_JS = fs.readFileSync(path.join(__dirname, "agent-picker.js"), "utf-8");
+const LINEUPS_PAGE_JS = fs.readFileSync(path.join(__dirname, "lineups-page.js"), "utf-8"); // lineup-page-v1
+const MAIN_MENU_JS = fs.readFileSync(path.join(__dirname, "main-menu.js"), "utf-8"); // main-menu-v1
+const LINEUPS_JS = fs.readFileSync(path.join(__dirname, "lineups.js"), "utf-8"); // lineups-v1
 // Settings › General › Mouse: "2x zoom (toggle scope)" choice (second click or 2x key only).
 const SCOPE_ZOOM_SETTING_JS = fs.readFileSync(path.join(__dirname, "scope-zoom-setting.js"), "utf-8");
 const NATIVE_VIDEO_SETTING_JS = fs.readFileSync(path.join(__dirname, "native-video-setting.js"), "utf-8"); // native-video-v1
@@ -133,6 +137,8 @@ const AUTO_EQUIP_SETTING_JS = fs.readFileSync(path.join(__dirname, "auto-equip-s
 const AUDIO_MIX_JS = fs.readFileSync(path.join(__dirname, "audio-mix.js"), "utf-8"); // audio-mix-v1
 const DISCORD_STATUS_SETTING_JS = fs.readFileSync(path.join(__dirname, "discord-status-setting.js"), "utf-8"); // discord-status-v1
 const SKIP_DEATH_SETTING_JS = fs.readFileSync(path.join(__dirname, "skip-death-setting.js"), "utf-8"); // skip-death-anim-v1
+const KEY_HINTS_SETTING_JS = fs.readFileSync(path.join(__dirname, "key-hints-setting.js"), "utf-8"); // key-hints-v1
+const LINEUP_KEYS_SETTING_JS = fs.readFileSync(path.join(__dirname, "lineup-keys-setting.js"), "utf-8"); // lineup-keys-v1
 // Detailed recording wraps every GPU draw and times every tick; enable only for diagnosis.
 const FRAME_LOG_ENABLED = process.env.AIM_FRAME_LOG === "1";
 const FRAME_LOG_JS = FRAME_LOG_ENABLED ? fs.readFileSync(path.join(__dirname, "frame-log.js"), "utf-8") : "";
@@ -153,7 +159,6 @@ const SNIPER_SCOPES_JS = fs.readFileSync(path.join(__dirname,"sniper-scopes.js")
 const HAS_CLASSES_JS = fs.readFileSync(path.join(__dirname, "has-classes.js"), "utf-8");
 const FAN_AUDIO_JS = fs.readFileSync(path.join(__dirname,"fan-audio.js"),"utf-8");
 const ADVANCED_TRACERS_JS = fs.readFileSync(path.join(__dirname, "advanced-tracers.js"), "utf-8");
-let customSkinCatalog;
 const LOCAL_CUSTOMIZATION_JS = fs.readFileSync(path.join(__dirname, "local-customization.js"), "utf-8");
 // Hit sound: Porphyr or the player's own file; Settings > Audio cards (hit-sound.js).
 const HIT_SOUND_JS = fs.readFileSync(path.join(__dirname, "hit-sound.js"), "utf-8");
@@ -201,7 +206,7 @@ const BRAND_NAME_JS = fs.readFileSync(path.join(__dirname, "brand-name.js"), "ut
 // game's English lines to that language, and i18n/runtime.js swaps them in on the page. Game
 // pages load both at the top of their <head> (LANG_HEAD), before the game starts.
 const LANGUAGE_JS = fs.readFileSync(path.join(__dirname, "language.js"), "utf-8");
-const LANG_CODES = ["en", "ko", "ja", "zh", "ru", "pt-BR"];
+const LANG_CODES = ["en", "ko", "ja", "zh", "ru", "pt-BR", "vi"];
 const LANG_PACK = "/_aim_lang/";
 const LANG_DIR = path.join(__dirname, "i18n");
 const LANG_RUNTIME = fs.readFileSync(path.join(LANG_DIR, "runtime.js"), "utf-8");
@@ -269,6 +274,7 @@ if (c !== "en") document.write('<script src="${LANG_PACK}' + c + '.js"><\\/scrip
 else window.__aimLang = { ready: true, code: "en", t: s => s, protect() {} }; })();</script>`;
 // One executeJavaScript call avoids Electron registering a did-stop-loading
 // listener for each UI script while the page is still loading.
+let customSkins = null; // custom-skins-v1, New Maps only: filled by prepareLobbyScripts() before the page opens
 const UI_SCRIPTS = [
   ["PAGE WATCH", PAGE_WATCH_JS],
   ["HAS CLASSES", HAS_CLASSES_JS],
@@ -295,6 +301,7 @@ const UI_SCRIPTS = [
   ["COLLECTION", COLLECTION_JS],
   ["LEADERBOARDS", LEADERBOARDS_JS],
   ["TARGET WORKSHOP", TARGET_WORKSHOP_JS],
+  ["BOT OPTIONS", fs.readFileSync(path.join(__dirname, "bot-options.js"), "utf-8")],
   ["ENEMY RANK CARDS", ENEMY_RANK_CARDS_JS],
   ["KEY LAYOUT", KEY_LAYOUT_JS],
   ["BUDDY COLLECTION", BUDDY_COLLECTION_JS],
@@ -303,11 +310,18 @@ const UI_SCRIPTS = [
   ["NATIVE ROUND", NATIVE_ROUND_UI_JS],
   ["PLAYLIST", PLAYLIST_JS],
   ["AGENT PICKER", AGENT_PICKER_JS],
+  ["LINEUPS", LINEUPS_JS],
+  ["LINEUPS PAGE", LINEUPS_PAGE_JS],
+  ["MAIN MENU", MAIN_MENU_JS],
   ["SCOPE ZOOM SETTING", SCOPE_ZOOM_SETTING_JS],
   ["NATIVE VIDEO SETTING", NATIVE_VIDEO_SETTING_JS],
   ["AUTO EQUIP SETTING", AUTO_EQUIP_SETTING_JS],
+  ["DRILL START SETTING", fs.readFileSync(path.join(__dirname, "drill-start-setting.js"), "utf-8")], // drill-start-v1
+  ["MINIMAP SETTINGS", fs.readFileSync(path.join(__dirname, "minimap-settings.js"), "utf-8")], // minimap-1to1-v1
   ["DISCORD STATUS SETTING", DISCORD_STATUS_SETTING_JS],
   ["SKIP DEATH SETTING", SKIP_DEATH_SETTING_JS],
+  ["KEY HINTS SETTING", KEY_HINTS_SETTING_JS],
+  ["LINEUP KEYS SETTING", LINEUP_KEYS_SETTING_JS],
   ["STUDIO LAUNCH", STUDIO_LAUNCH_JS],
   ["COMMUNITY WORKSHOP", COMMUNITY_WORKSHOP_JS],
   ["WORKSHOP LAYOUT", WORKSHOP_LAYOUT_JS],
@@ -328,20 +342,26 @@ const uiScriptRun = (name, source) => {
   return `try {\n${body}\n} catch (err) { console.error(${JSON.stringify(name)} + ":", err); }`;
 };
 const STARTUP_SCREEN_RUN = uiScriptRun("STARTUP SCREEN", STARTUP_SCREEN_JS);
-let UI_SCRIPT_BATCH, BROWSER_BODY;
+let UI_SCRIPT_BATCH, BROWSER_BODY; // skin-store-v1: made again when the list of skins changes
 // The lobby page opened in a normal browser (http://localhost:8137/aim) gets the same look and UI
 // scripts as the game window, built into the page, so it shows the red openVaim UI instead of the
 // site's own green one. The game window is left alone (it adds these itself, see createWindow);
 // it is recognised by "Electron" in its user agent. Desktop-only features still need the game window.
 const noCloseTag = (text, tag) => text.replace(new RegExp(`</${tag}`, "gi"), `<\\/${tag}`);
 const BROWSER_HEAD = `<style id="aim-browser-theme">${noCloseTag([HIDE_CSS, UI_CSS, THEME_CSS, OFFLINE_CSS].join("\n"), "style")}</style>`;
+function prepareLobbyScripts(catalog) {
+  customSkins = catalog;
+  const skins = ["CUSTOM SKINS", "window.__aimFolderSkins = " + JSON.stringify(catalog.list) + ";"];
+  UI_SCRIPT_BATCH = [skins, ...UI_SCRIPTS].map(([name, source]) => uiScriptRun(name, source)).join("\n");
+  BROWSER_BODY = `<script>${noCloseTag(STARTUP_SCREEN_RUN, "script")}</script><script>${noCloseTag(UI_SCRIPT_BATCH, "script")}</script>`;
+}
 // Collection runs in the lobby window. Only allow IDs already verified in the main process.
 function registerSkinLibrary() {
   const loader = require("./custom-skins.js");
   const library = loader.library();
   function trusted(event) {
     return mainWindow && !mainWindow.isDestroyed() && event.sender === mainWindow.webContents &&
-      event.senderFrame === event.sender.mainFrame && new URL(event.senderFrame.url).origin === ORIGIN;
+      (coreLink || (event.senderFrame === event.sender.mainFrame && new URL(event.senderFrame.url).origin === ORIGIN));
   }
   ipcMain.handle("aim:skins:list", (event,retry) => {
     if (trusted(event)) return library.catalog(loader.current().list,retry === true);
@@ -358,7 +378,7 @@ function registerSkinLibrary() {
     if (pending) return {error:"A skin change is already in progress."};
     pending = true;
     function beforeCommit() {
-      if (!trusted(event) || nativeRoundApi?.inRound()) throw Error("Finish the current round first.");
+      if (!trusted(event) || nativeRoundApi?.inRound?.()) throw Error("Finish the current round first.");
     }
     try {
       beforeCommit();
@@ -374,14 +394,14 @@ function registerSkinLibrary() {
       await library.change(action,id,{count:list.length,progress,beforeCommit});
       const fresh = loader.refresh();
       prepareLobbyScripts(fresh);
-      nativeRoundApi?.skinsChanged();
-      return {list:fresh.list};
+      return {list:fresh.list,restart:nativeRoundApi?.skinsChanged() === true};
     } catch (error) {
       if (error.name === "AbortError") return {cancelled:true};
       console.warn("Collection skin change:",error.message);
       return {error:error.code === "ENOSPC" ? "Not enough disk space." :
         // skin-busy-v1: DOMException timeouts carry a numeric code, so they used to read as "busy".
         error.name === "TimeoutError" ? "The download took too long. Check your connection and try again." :
+        /HTTP (429|503)\)/.test(error.message) ? "GitHub is limiting downloads right now. Try again in a few minutes." :
         error.message === "fetch failed" || error.message === "terminated" ? "The connection to GitHub was lost. Try again." :
         ["EPERM","EBUSY","EACCES"].includes(error.code) ? "Another program is using the skin files (often antivirus). Wait a moment and try again." :
         error.code ? "Skin files are unavailable (" + error.code + "). Try again." : error.message};
@@ -389,12 +409,6 @@ function registerSkinLibrary() {
   });
 }
 
-function prepareLobbyScripts(catalog) {
-  customSkinCatalog = catalog;
-  const skins = ["NATIVE SKIN CATALOG", "window.__aimFolderSkins = " + JSON.stringify(catalog.list) + ";"];
-  UI_SCRIPT_BATCH = [skins, ...UI_SCRIPTS].map(([name, source]) => uiScriptRun(name, source)).join("\n");
-  BROWSER_BODY = `<script>${noCloseTag(STARTUP_SCREEN_RUN, "script")}</script><script>${noCloseTag(UI_SCRIPT_BATCH, "script")}</script>`;
-}
 function themedForBrowser(html) {
   let out = html.replace(/<\/head>/i, (m) => BROWSER_HEAD + m); // function: no $ patterns
   out = /<\/body>/i.test(out) ? out.replace(/<\/body>(?![\s\S]*<\/body>)/i, (m) => BROWSER_BODY + m) : out + BROWSER_BODY;
@@ -406,7 +420,7 @@ const SHOT_LOOP_TO = 'xe.kind==="shot"&&(window.__aimShot?.(xe),Kt.push(xe.tick*
 
 // The runtime translator (dictionary wrapper) was retired in batch 111 (6 Nov 2026): every served screen is direct
 // English in code and data; see previews/direct-english/batch-111-translator-retire/README.md.
-// aimval-card-v1: the lobby card's clip list and clips, the only internet addresses a page may load.
+// aimval-card-v1: the lobby card's clip list and clips, the only internet addresses a page may load (core-link.js has the same rule).
 const AIMVAL_CLIPS = /^https:\/\/bambooz\.dev\/aimval\/clips(\.json|\/[a-f0-9]{64}\.mp4)$/;
 const ALWAYS_ALLOWED = new Set(["devtools:", "data:", "blob:", "about:", "chrome-extension:", "chrome:"]);
 
@@ -468,6 +482,7 @@ async function workshopRequest(route, { method = "GET", body, authorized = false
   // An outage page from the host is HTML, not JSON.
   let result = null;
   try { result = await response.json(); } catch {}
+  if (method !== "GET") forgetReads(); // server-calls-v1
   if (!response.ok || !result || typeof result !== "object") {
     const failure = new Error(typeof result?.error === "string" && result.error
       ? result.error : "The workshop service is unavailable. Try again later.");
@@ -616,10 +631,12 @@ async function loadCommunityCards() {
   return communityFeed.catalog(entries);
 }
 let trainingSet = { items: [], scenes: {} };
+// free-roam-v1: maps without bots or a clock, New Maps launcher only (its engine knows the rule).
+const withFreeRoam = (set) => process.env.AIM_PR94 === "1" ? require("./free-roam").add(set) : set;
 // drill-rename-v1: lobby rename only where the scenario sources are (this unpacked copy, never a packed release).
 const RENAME_DIR = !app.isPackaged && fs.existsSync(path.join(__dirname, "..", "scenarios")) ? path.join(__dirname, "..", "scenarios") : null;
 try {
-  trainingSet = JSON.parse(fs.readFileSync(path.join(__dirname, "training-set.json"), "utf-8"));
+  trainingSet = withFreeRoam(JSON.parse(fs.readFileSync(path.join(__dirname, "training-set.json"), "utf-8")));
 } catch {}
 
 // creator-lobby-split-v1 (user, 14 Nov 2026): Creator edits no longer change the VALORANT Training drills (the
@@ -645,7 +662,7 @@ function runNodeTool(args, env) {
 }
 async function rebuildTrainingSet() {
   await runNodeTool(["scripts/build-scenarios.mjs"]);
-  trainingSet = JSON.parse(fs.readFileSync(path.join(__dirname, "training-set.json"), "utf-8"));
+  trainingSet = withFreeRoam(JSON.parse(fs.readFileSync(path.join(__dirname, "training-set.json"), "utf-8")));
 }
 // The scenarios/ file of a VALORANT Training drill: { file, text, data } or null.
 function scenarioFile(code) {
@@ -711,7 +728,6 @@ const stableJson = (value) => JSON.stringify(value, (_key, v) => v && typeof v =
   ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v);
 // drill-locks-v1 (16 Dec 2026): the agent a served drill locks (rules.lockAgent), code -> agent id.
 const servedLocks = new Map();
-const servedShuffles = new Map();
 function lockOf(scene) {
   try { const doc = typeof scene?.doc === "string" ? JSON.parse(scene.doc) : scene?.doc; return typeof doc?.rules?.lockAgent === "string" ? doc.rules.lockAgent : null; } catch { return null; }
 }
@@ -742,16 +758,6 @@ function sendJson(req, res, value) {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
   process.exit(0);
-}
-
-if (app.isPackaged && process.platform === "win32" && !process.env.PORTABLE_EXECUTABLE_FILE) {
-  try {
-    const { recoverInterruptedPatch } = require("./patch-apply.cjs");
-    if (!recoverInterruptedPatch(path.dirname(app.getPath("exe")), app.getPath("userData"))) process.exit(0);
-  } catch (error) {
-    dialog.showErrorBox("openVaim", `Could not recover the interrupted update. Run the full installer to repair the game.\n\n${error.message}`);
-    process.exit(1);
-  }
 }
 
 // Desktop shell settings saved on this PC (Discord status). video-rows-v1 (15 Dec 2026): the VSync (desktop) row is
@@ -830,8 +836,8 @@ function safeJoin(root, urlPath, fallback = "index.html") {
 }
 const MISSING_FILE = path.join(OUT, "\0missing"); // isFile() is false for it, so the request gets a 404
 function diskPath(urlPath) {
-  const thumbnail = customSkinCatalog.thumbnail(urlPath);
-  if (thumbnail) return thumbnail;
+  const picture = customSkins?.thumbnail(urlPath); // custom-skins-v1
+  if (picture) return picture;
   return safeJoin(OUT, decode(urlPath)) || MISSING_FILE;
 }
 
@@ -1036,7 +1042,11 @@ async function handle(req, res) {
     let body = fs.readFileSync(file);
     // The Studio follows the interface language too (studio-lang-v1): same pack and translator as the game pages.
     if (path.extname(file).toLowerCase() === ".html") {
-      body = Buffer.from(body.toString("utf-8").replace(/<head[^>]*>/i, (m) => m + LANG_HEAD), "utf-8");
+      let html = body.toString("utf-8").replace(/<head[^>]*>/i, (m) => m + LANG_HEAD);
+      // studio-no-black-v1 (31 Dec 2026): the loading screen is in the page itself. From dom-ready it only came after all of
+      // the Studio's code had loaded, and until then the screen was black.
+      if (path.basename(file) === "index.html") html = html.replace(/<body[^>]*>/i, (m) => `${m}<script>${noCloseTag(STARTUP_SCREEN_RUN, "script")}</script>`);
+      body = Buffer.from(html, "utf-8");
     }
     res.writeHead(200, { "Content-Type": MIME[path.extname(file).toLowerCase()] || "application/octet-stream", "Content-Length": body.length, "Cache-Control": "no-cache" });
     res.end(req.method === "HEAD" ? undefined : body);
@@ -1200,9 +1210,12 @@ async function handle(req, res) {
       return;
     }
     if (set !== null) {
-      if (req.headers["x-aim-local"] !== "1" || !enemyRank.isRank(set) || !/^[a-z0-9-]{1,64}$/i.test(code)) { res.writeHead(400).end(); return; }
+      if (req.headers["x-aim-local"] !== "1" || (!enemyRank.isRank(set) && set !== "custom") || !/^[a-z0-9-]{1,64}$/i.test(code)) { res.writeHead(400).end(); return; }
       let scene = local(code);
-      if (RENAME_DIR && trainingSet.scenes[code] && scene && enemyRank.info(scene).eligible) {
+      if (set === "custom") {
+        const item = trainingSet.items.find(i => i.shareCode === code) || mine.find(e => e.item.shareCode === code)?.item;
+        if (!enemyRank.supportsReactions(scene, item)) { res.writeHead(400).end(); return; }
+      } else if (RENAME_DIR && trainingSet.scenes[code] && scene && enemyRank.info(scene).eligible) {
         try {
           if (enemyRank.info(scene).made !== set) {
             const job = creatorExports.then(() => setDefaultRank(code, set));
@@ -1234,9 +1247,14 @@ async function handle(req, res) {
       if (scene && scene.aimShuffle && trainingSet.scenes[c]) out[c].isNew = true;
       if (trainingSet.scenes[c]) out[c].renamable = true;
       // heal-text-v1: the first rank that refills HP on a kill (enemy-rank.js rankRules), for the card text.
-      if (scene && out[c].eligible) out[c].healFrom = enemyRank.healFrom(scene, (trainingSet.items.find((i) => i.shareCode === c) || mine.find((e) => e.item.shareCode === c)?.item || {}).type);
+      if (scene && out[c].eligible) {
+        const item = trainingSet.items.find((i) => i.shareCode === c) || mine.find((e) => e.item.shareCode === c)?.item;
+        out[c].healFrom = enemyRank.healFrom(scene, item?.type);
+        out[c].mapBots = enemyRank.supportsReactions(scene, item);
+        out[c].slots = enemyRank.countOptions(scene, item);
+      }
     }
-    sendJson(req, res, { canRename: true, ranks: enemyRank.RANKS.map(([id, name, r, color]) => ({ id, name, color, reaction: r ? r.reaction : null, heads: r ? r.heads : false })), cards: out });
+    sendJson(req, res, { canRename: true, limits: enemyRank.LIMITS, ranks: enemyRank.RANKS.map(([id, name, r, color]) => ({ id, name, color, combat: enemyRank.COMBAT[id], reaction: r ? r.reaction : null, heads: r ? r.heads : false })), cards: out });
     return;
   }
   if (requested.startsWith(SCENE_PREFIX)) {
@@ -1254,9 +1272,6 @@ async function handle(req, res) {
       servedChanges.set(code, drillChanges(code, scene)); // score-gate-v1
       if (own && own.downloaded) servedCopies.set(code, own.scene); else servedCopies.delete(code); // score-gate-v2
       servedLocks.set(code, lockOf(scene)); // drill-locks-v1
-      // Remember the actual scene before shuffleScene removes its groups, including Studio and Workshop.
-      if (scene.aimShuffle) servedShuffles.set(code, scene.aimShuffle);
-      else servedShuffles.delete(code);
       sendJson(req, res, { code: "00000", data: drillTweaks.apply(enemyRank.sceneWithRank(drillShuffle.shuffleScene(scene, Math.random, code),enemyRanks[code], enemyRank.isHoldSite(scene, (trainingSet.items.find((i) => i.shareCode === code) || own?.item || {}).type), !!own && !own.downloaded), drillTweakPicks[code]), msg: "", local: true });
       return;
     }
@@ -1322,7 +1337,7 @@ async function handle(req, res) {
   if (/^\/aim(\/|$)/.test(urlPath) && mime.startsWith("text/html")) {
     data = Buffer.from(data.toString("utf-8").replace(/<head[^>]*>/i, (m) => m + LANG_HEAD), "utf-8");
   }
-  if (/^\/aim\/?$/.test(urlPath) && mime.startsWith("text/html") && !/Electron\//.test(req.headers["user-agent"] || "")) {
+  if (/^\/aim\/?$/.test(urlPath) && mime.startsWith("text/html") && !/Electron\/|openVaim-WebView\//.test(req.headers["user-agent"] || "")) {
     data = Buffer.from(themedForBrowser(data.toString("utf-8")), "utf-8");
   }
   res.writeHead(200, {
@@ -1336,7 +1351,8 @@ async function handle(req, res) {
 
 function startServer() {
   return new Promise((resolveStart, rejectStart) => {
-    const server = http.createServer(handle);
+    const server = http.createServer(coreLink ? coreLink.listener(handle) : handle);
+    coreLink?.attach(server);
     server.once("error", rejectStart);
     server.listen(PORT, HOST, () => resolveStart(server));
   });
@@ -1357,7 +1373,7 @@ function createWindow(url) {
   const startFull = displayMode() !== 2;
   const win = new BrowserWindow({
     show: false,
-    fullscreen: startFull && process.platform !== "darwin", // mac-main.cjs: set when shown
+    fullscreen: startFull,
     backgroundColor: "#0f1923",
     icon: path.join(__dirname, "build", "icon.ico"),
     webPreferences: { backgroundThrottling: false, preload: path.join(__dirname, "preload.js") },
@@ -1637,7 +1653,7 @@ async function workshopPicture(code, kind, version) {
     : kind === "player" ? path.join(WORKSHOP_PICTURE_DIR(), "p-" + code + ".bin") : null;
   if (file) {
     try {
-      const fresh = kind !== "player" || Date.now() - fs.statSync(file).mtimeMs < 86400000;
+      const fresh = kind !== "player" || Date.now() - fs.statSync(file).mtimeMs < 7 * 86400000; // server-calls-v1: a week (was a day)
       const buf = fresh ? fs.readFileSync(file) : null, at = buf ? buf.indexOf(10) : -1;
       if (at > 0) {
         const value = { type: buf.subarray(0, at).toString(), bytes: buf.subarray(at + 1) };
@@ -1665,14 +1681,29 @@ async function workshopPicture(code, kind, version) {
   workshopPictures.set(key, { at: Date.now(), value });
   return value;
 }
+// server-calls-v1 (29 Dec 2026): every request to the service is paid for. An answer asked for again within a few
+// minutes by the same account is reused; failed reads are never kept, and anything this player sends (score, like, moderator action) clears them all.
+const recentReads = new Map(); // key -> { at, promise }
+function recentRead(key, keepMs, read) {
+  const full = (savedWorkshopSession()?.user?.id || "") + "|" + key;
+  const kept = recentReads.get(full);
+  if (kept && Date.now() - kept.at < keepMs) return kept.promise;
+  const entry = { at: Date.now(), promise: read() };
+  entry.promise.catch(() => { if (recentReads.get(full) === entry) recentReads.delete(full); });
+  if (recentReads.size >= 300) recentReads.delete(recentReads.keys().next().value);
+  recentReads.set(full, entry);
+  return entry.promise;
+}
+const forgetReads = () => recentReads.clear();
 // Like count and whether the signed-in player liked this drill.
 ipcMain.handle("aim:workshop:likeState", (_event, code) => {
   if (!/^[a-f0-9]{16}$/i.test(String(code || ""))) throw new Error("Invalid drill.");
-  return workshopRequest("/v1/workshop/" + String(code).toLowerCase() + "/like", { authorized: !!savedWorkshopSession()?.token });
+  code = String(code).toLowerCase();
+  return recentRead("like:" + code, 600000, () => workshopRequest("/v1/workshop/" + code + "/like", { authorized: !!savedWorkshopSession()?.token }));
 });
 // Leaderboard: top 5 and your own best for a drill; send a finished round (kept only if it beats your best).
 // Refresh button in the Community Workshop: forget the shared catalog so the next read asks the service.
-ipcMain.handle("aim:workshop:refresh", () => { communityCache = { at: 0, promise: null }; return true; });
+ipcMain.handle("aim:workshop:refresh", () => { forgetReads(); communityCache = { at: 0, promise: null }; return true; });
 // score-best-only-v1 (2 Dec 2026): a round is sent only when it beats the player's best the game already knows (from
 // the board read when the drill opened, or the last send). The service kept only the best anyway, and sending every
 // round hit its 600-rounds-per-network-a-day limit ("Too many rounds sent from this network today").
@@ -1754,8 +1785,8 @@ ipcMain.handle("aim:workshop:scores", async (_event, code, options) => {
   code = String(code).toLowerCase();
   // board-recent-v1: one rolling board (the service's last-14-days window); limit 5..100.
   const limit = Math.max(5, Math.min(100, Number(options?.limit) || 5));
-  const board = await workshopRequest("/v1/workshop/" + code + "/scores" + (limit === 5 ? "" : "?limit=" + limit), { authorized: !!savedWorkshopSession()?.token });
-  return keepBoard(code, board);
+  return recentRead("scores:" + code + ":" + limit, 180000, async () => keepBoard(code,
+    await workshopRequest("/v1/workshop/" + code + "/scores" + (limit === 5 ? "" : "?limit=" + limit), { authorized: !!savedWorkshopSession()?.token })));
 });
 // unrank-fix-v1 (16 Dec 2026): which drills are ranked, from the whole catalog (the page's card list holds only the
 // newest 100, so the moderator menu offered "Add to Ranked" on older ranked drills and they could not be taken off).
@@ -1771,14 +1802,15 @@ ipcMain.handle("aim:workshop:boards", async () => {
     featured: !!item.featured, coach: !!item.coach, ranked: !!item.ranked, coverCode: Number.isSafeInteger(item.coverVersion) ? item.shareCode + "-" + item.coverVersion : null, duration: Number(item.facts?.duration) || null, bots: Number(item.facts?.bots) || null,
   }));
   let index = null;
-  try { index = await workshopRequest("/v1/boards", { authorized: !!savedWorkshopSession()?.token }); } catch {}
-  return { drills, boards: index?.boards || {}, mine: index?.mine || {}, days: index?.days || 14, online: !!index };
+  try { index = await recentRead("boards", 180000, () => workshopRequest("/v1/boards", { authorized: !!savedWorkshopSession()?.token })); } catch {}
+  return { drills, boards: index?.boards || {}, tops: index?.tops || {}, mine: index?.mine || {}, days: index?.days || 14, online: !!index };
 });
 ipcMain.handle("aim:workshop:submitScore", async (_event, code, round, played) => {
   if (!/^[a-f0-9]{16}$/i.test(String(code || "")) || !round || typeof round !== "object") throw new Error("Invalid round.");
   code = String(code).toLowerCase();
   // run-replay-v1: a watched run is someone else's round played back; it never goes on the board.
   if (played?.engine === "native" && nativeRoundApi?.watching()) return { ok: false, notSent: true, watched: true, reason: "that was a replay" };
+  if (played?.engine === "native" && nativeRoundApi?.flown()) return { ok: false, notSent: true, reason: "you used the free camera, third person or lineup help, or changed agent" }; // fly-camera-v1
   // score-gate-v1: a round of a changed drill never goes on the leaderboard (what was served, plus the picks now).
   const changed = [...new Set([...(servedChanges.get(code) || []), ...drillChanges(code, null).filter((r) => r !== "enemy rank was changed")])];
   if (changed.length) return { ok: false, notSent: true, reason: changed[0] };
@@ -1840,6 +1872,31 @@ ipcMain.handle("aim:workshop:watchRun", async (_event, code, place, name) => {
   nativeRoundApi.watch({ code, file, agent: run.agent, place, name: String(name || "").slice(0, 60) });
   return { ok: true, score: data.score, agent: run.agent };
 });
+// lineup-page-v1: the menu's Lineups page (lineups-page.js, lineups-store.js).
+let lineupStore = null;
+const lineups = () => {
+  if (!lineupStore) { lineupStore = require("./lineups-store").create(app.getPath("userData"));
+    if (process.env.AIM_PR94 === "1") { // ready-lineups-v1
+      try { lineupStore.addReady(); } catch (err) { console.error("Ready-made lineups:", err.message); }
+      lineupStore.addReadyPictures().catch((err) => console.error("Lineup pictures:", err.message));
+    }
+    lineupStore.sweep(); try { lineupStore.settle(); } catch (err) { console.error("Lineups:", err.message); } }
+  return lineupStore;
+};
+if (process.env.AIM_PR94 === "1") app.whenReady().then(lineups).catch((err) => console.error("Lineups:", err.message)); // ready-lineups-v1: a round reads the file too
+ipcMain.handle("aim:lineups:list", () => ({ lineups: lineups().list(), roam: require("./free-roam").codes((code) => !!trainingSet.scenes[code]) }));
+ipcMain.handle("aim:lineups:change", (_event, op, id, value) => lineups().change(op, id, value));
+ipcMain.handle("aim:lineups:pictures", (_event, id) => lineups().shots(id));
+// lineup-files-v1: share = make the file and show it in its folder. take = the texts of files from others.
+ipcMain.handle("aim:lineups:share", (_event, what) => { const file = lineups().share(what); shell.showItemInFolder(file); return path.basename(file); });
+ipcMain.handle("aim:lineups:take", (_event, bodies) => lineups().take(bodies));
+ipcMain.handle("aim:lineups:untake", () => lineups().untake());
+// The next native round of `code` begins at this lineup. No id: forget it.
+ipcMain.handle("aim:lineups:practice", (_event, id, code) => {
+  const found = id && lineups().list().find((l) => l.id === id);
+  nativeRoundApi?.practice(found ? { id, code: String(code).toLowerCase() } : null);
+  return !!found && !!nativeRoundApi;
+});
 // Moderator: set a drill's cover (base64 JPEG/PNG/WebP) or reset it (image null).
 ipcMain.handle("aim:workshop:cover", async (_event, code, image, type) => {
   if (!/^[a-f0-9]{16}$/i.test(String(code || ""))) throw new Error("Invalid drill.");
@@ -1896,6 +1953,7 @@ ipcMain.handle("aim:workshop:like", async (_event, code, on) => {
 // (smaller upload limit) answers 413: sent again without it.
 const STUDIO_SOURCE_BYTES = 300000;
 function studioSource(entry) {
+  if (entry.drill && entry.drill.overlayOf) return null; // walls-overlay-v1: the converted copy is not the drill
   const drill = { ...entry.drill };
   delete drill.code; // this PC's own file code
   delete drill.rebuilt; // recover-drills-v1: checked by its creator once it is published
@@ -2227,43 +2285,50 @@ app.whenReady().then(async () => {
     app.quit();
     return;
   }
+  const serve = async () => {
+    try {
+      await startServer();
+      return true;
+    } catch (err) {
+      const msg = err && err.code === "EADDRINUSE"
+        ? `Port ${PORT} is already in use by another program.\n\nClose it (for example a running aim_offline.py) and start AimTrainer again, or start it on another port with --port=<number> (for example --port=8001). Settings and training history are saved per port, and Discord sign-in for the Community Workshop only works on the usual port.`
+        : err && err.code === "EACCES"
+        // odd-pcs-v1: Hyper-V, WSL and Docker make Windows reserve port ranges that can include ours.
+        ? `Windows does not let openVaim use port ${PORT}. This usually happens when Hyper-V, WSL, Docker or a VPN has reserved it.\n\nRestart your PC and start openVaim again. If it still happens, open Command Prompt as administrator and run these two lines, then start openVaim:\nnet stop winnat\nnet start winnat`
+        : `Could not start the local game server on port ${PORT}:\n${err && err.message}`;
+      dialog.showErrorBox("openVaim", msg);
+      app.quit();
+      return false;
+    }
+  };
+  // one-window-setup-v1: without Electron the download page below comes from this server too, so it starts first.
+  if (coreLink && !(await serve())) return;
   // game-files-v1: the setup leaves out the big files (maps, skins, native packs); fetch any that are missing.
   let gameFilesWindow = { close() {} };
-  if (app.isPackaged && process.platform !== "darwin") { // mac-setup.js did this
+  if (app.isPackaged) {
     const testServer = /^http:\/\/127\.0\.0\.1:\d{2,5}$/.test(process.env.OPENVAIM_UPDATE_TEST_SERVER || "") ? process.env.OPENVAIM_UPDATE_TEST_SERVER : null;
     gameFilesWindow = await require("./game-files").ensure({ app, BrowserWindow, ipcMain,
       fetchImpl: testServer ? (url, init) => globalThis.fetch(String(url).replace("https://github.com", testServer), init) : globalThis.fetch });
   }
-  const skinProgress = require("./skin-progress.js").create(BrowserWindow);
-  try {
-    prepareLobbyScripts(await require("./custom-skins.js").prepare(app, skinProgress.update, skinProgress.signal));
-  } finally {
-    skinProgress.finish();
-  }
-  try {
-    await startServer();
-  } catch (err) {
-    const msg = err && err.code === "EADDRINUSE"
-      ? `Port ${PORT} is already in use by another program.\n\nClose it (for example a running aim_offline.py) and start AimTrainer again, or start it on another port with --port=<number> (for example --port=8001). Settings and training history are saved per port, and Discord sign-in for the Community Workshop only works on the usual port.`
-      : err && err.code === "EACCES"
-      // odd-pcs-v1: Hyper-V, WSL and Docker make Windows reserve port ranges that can include ours.
-      ? `Windows does not let openVaim use port ${PORT}. This usually happens when Hyper-V, WSL, Docker or a VPN has reserved it.\n\nRestart your PC and start openVaim again. If it still happens, open Command Prompt as administrator and run these two lines, then start openVaim:\nnet stop winnat\nnet start winnat`
-      : `Could not start the local game server on port ${PORT}:\n${err && err.message}`;
-    dialog.showErrorBox("openVaim", msg);
-    app.quit();
-    return;
-  }
+  // skin-store-v1: bring downloaded skins up to date. Without Electron there is no second window for the progress: 20 s at most.
+  const skinProgress = coreLink ? { update() {}, signal: AbortSignal.timeout(20000), finish() {}, close() {} } : require("./skin-progress.js").create(BrowserWindow);
+  try { prepareLobbyScripts(await require("./custom-skins.js").prepare(app, skinProgress.update, skinProgress.signal)); }
+  finally { skinProgress.finish(); }
+  if (!coreLink && !(await serve())) return;
   registerSkinLibrary();
   mainWindow = createWindow(ORIGIN + START_PATH);
   skinProgress.close();
   gameFilesWindow.close();
   // In-app updater (from 1.3.0): checks GitHub releases in the installed app only.
-  require(process.platform === "darwin" ? "./mac-update" : "./release-updates").register(() => mainWindow);
-  if (process.platform === "win32") require("./aimval-install").register(() => mainWindow); // aimval-install-v1
+  require("./release-updates").register(() => mainWindow);
   // native-round-v1 (bridge step 4): Video > 3D engine Native plays rounds in aimval-engine.exe (native-round.js).
   nativeRoundApi = require("./native-round").register({
     app, ipcMain, getWindow: () => mainWindow, appId: "local.aimtrainer.offline",
-    shuffleFor: (code) => servedShuffles.get(code),
+    isCustomRank: code => enemyRanks[code] === "custom",
+    onBotCountChanged: code => {
+      const changes = servedChanges.get(code) || [];
+      if (!changes.includes("bot count was changed")) servedChanges.set(code, [...changes, "bot count was changed"]);
+    },
     itemFor: (code) => trainingSet.items.find((i) => i.shareCode === code)
       || [...studio.all(), ...downloadedList()].find((e) => e && e.item && e.item.shareCode === code)?.item,
   });
