@@ -1,7 +1,7 @@
-// Settings > Language: a tab after Visuals with English, Korean, Japanese, Chinese, Russian,
-// Portuguese (Brazil) and Vietnamese, each with its flag and its own name. The choice is saved
-// in localStorage ("aim-ui-lang") and read by the translator (i18n/runtime.js, loaded by main.js)
-// when the page loads, so switching reloads the page. The tab is added next to the game's own
+// Settings > Language: a tab after Visuals with English, Korean, Japanese, Chinese and Russian,
+// each with its flag and its own name. The choice is saved in localStorage
+// ("aim-ui-lang") and read by the translator (i18n/runtime.js, loaded by main.js) when the
+// page loads, so switching reloads the page. The tab is added next to the game's own
 // tabs (copying their scoped-style attributes); its panel replaces the settings list
 // while it is open.
 (() => {
@@ -9,14 +9,9 @@
   window.__aimLanguageTab = true;
 
   const KEY = "aim-ui-lang";
-  const SUPPORTED = ["en", "ko", "ja", "zh", "ru", "pt-BR", "vi"];
   // Same setting the translator reads (this script can run before the translator has loaded).
   let code = "en";
-  try {
-    const saved = localStorage.getItem(KEY);
-    if (SUPPORTED.includes(saved)) code = saved;
-  } catch {}
-
+  try { const saved = localStorage.getItem(KEY); if (["en", "ko", "ja", "zh", "ru", "pt-BR", "vi"].includes(saved)) code = saved; } catch {}
   // The page language picks the right CJK glyphs (Japanese kanji vs Chinese hanzi). The
   // game's runtime sets "en" when it loads, so this is reapplied whenever the page changes.
   const HTML_LANGS = { en: "en", ko: "ko", ja: "ja", zh: "zh-CN", ru: "ru", "pt-BR": "pt-BR", vi: "vi" };
@@ -27,13 +22,13 @@
   // Flags drawn inline (Windows has no flag emoji). language-panel-v2: drawn on a 39×26 grid and
   // shown at 78×52 px, so every unit is exactly 2 px and stripe edges land on whole pixels (the old
   // 30×20 drawing at 42×28 put the US stripes between pixels, which looked blurry).
-  const star = (cx, cy, r, turn = 0, fill = "#ffde00") => {
+  const star = (cx, cy, r, turn = 0) => {
     const points = [];
     for (let i = 0; i < 10; i++) {
       const a = turn - Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? r * 0.382 : r;
       points.push((cx + rr * Math.cos(a)).toFixed(2) + "," + (cy + rr * Math.sin(a)).toFixed(2));
     }
-    return `<polygon points="${points.join(" ")}" fill="${fill}"/>`;
+    return `<polygon points="${points.join(" ")}" fill="#ffde00"/>`;
   };
   // 13 stripes of 2 units; blue canton over the top 7.
   const stripes = Array.from({ length: 7 }, (_, i) => `<rect y="${i * 4}" width="39" height="2" fill="#b22234"/>`).join("");
@@ -141,8 +136,7 @@
       preview: "Xem trước", covers: "Những mục được dịch",
       items: ["Menu, cài đặt và sảnh chờ", "Luyện tập, kết quả và lịch sử", "Trình chỉnh sửa bài tập Studio", "Loại bot theo thuật ngữ người chơi (AD strafe, giữ góc, peek)"],
       keeps: "Tên bài tập do người chơi tự đặt sẽ giữ nguyên."
-    },
-  };
+    }
   const T = TEXT[code] || TEXT.en;
   // Sample lines for the preview, each in its own language (same words as the packs).
   const SAMPLES = {
